@@ -1,14 +1,28 @@
+import os
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
+from dotenv import load_dotenv
+
+load_dotenv()
 
 db = SQLAlchemy()
 DB_NAME = "database.db"
 
 def create_app():
     app = Flask(__name__)
-    app.config['SECRET_KEY'] = 'iloverhysand'
-    app.config['SQLALCHEMY_DATABASE_URI'] = f"sqlite:///{DB_NAME}"
+    app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev-default-key')
+    
+    # Use DATABASE_URL if set, otherwise fall back to local SQLite
+    database_url = os.getenv('DATABASE_URL')
+    if not database_url:
+         database_url = f"sqlite:///{DB_NAME}"
+    
+    # Fix for Heroku/Postgres URL starting with postgres:// instead of postgresql://
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+        
+    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
     db.init_app(app)
 
 
